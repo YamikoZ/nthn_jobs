@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g1: #8b5cf6; --g2: #ec4899; --g3: #f97316; --glow: rgba(236, 72, 153, .55);
+  }
+  .t-danger  { --g1: #ef4444; --g2: #f97316; --g3: #facc15; --glow: rgba(249, 115, 22, .55); }
+  .t-success { --g1: #10b981; --g2: #22d3ee; --g3: #a3e635; --glow: rgba(34, 211, 238, .5); }
+  .t-info    { --g1: #3b82f6; --g2: #8b5cf6; --g3: #22d3ee; --glow: rgba(99, 102, 241, .55); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: "Prompt", "Leelawadee UI", Tahoma, sans-serif; color: #fff; }
+
+  #card {
+    position: absolute; left: 50%; bottom: 9vh; width: 460px;
+    transform: translate(-50%, 40px) scale(.96); opacity: 0;
+    padding: 14px 18px 12px;
+    background: linear-gradient(160deg, rgba(24, 24, 32, .82), rgba(12, 12, 18, .78));
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .02) inset;
+    backdrop-filter: blur(10px);
+    transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), opacity .25s ease;
+  }
+  #card.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  #card.hide { transform: translate(-50%, 20px) scale(.97); opacity: 0; transition: transform .3s ease, opacity .3s ease; }
+  #card.shake { animation: shake .4s; }
+  @keyframes shake {
+    0%, 100% { margin-left: 0; } 20% { margin-left: -8px; } 40% { margin-left: 7px; }
+    60% { margin-left: -5px; } 80% { margin-left: 3px; }
+  }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .icon {
+    width: 30px; height: 30px; border-radius: 9px; flex: none;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--g1), var(--g2) 60%, var(--g3));
+    box-shadow: 0 0 14px var(--glow);
+  }
+  .icon svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .label { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step {
+    margin-left: auto; font-size: 12.5px; color: rgba(255, 255, 255, .7); white-space: nowrap;
+    position: relative; height: 18px; overflow: hidden; min-width: 40px; text-align: right;
+  }
+  .step span { display: block; transition: transform .3s ease, opacity .3s ease; }
+  .step span.out { transform: translateY(-100%); opacity: 0; }
+  .step span.in { transform: translateY(100%); opacity: 0; }
+  .step b { color: #fff; font-weight: 600; }
+
+  .bars { display: flex; gap: 6px; }
+  .seg {
+    position: relative; flex: 1; height: 9px; border-radius: 6px; overflow: hidden;
+    background: rgba(255, 255, 255, .08);
+  }
+  .fill {
+    position: absolute; inset: 0; width: 0%;
+    background: linear-gradient(90deg, var(--g1), var(--g2), var(--g3));
+    background-size: var(--bw, 100%) 100%;
+    border-radius: 6px;
+    box-shadow: 0 0 10px var(--glow);
+  }
+  .fill::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .45) 50%, transparent 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+  }
+  @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  .seg.done .fill { animation: pop .45s ease; }
+  @keyframes pop { 0% { filter: brightness(1); } 35% { filter: brightness(1.9); } 100% { filter: brightness(1); } }
+
+  .bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: rgba(255, 255, 255, .55); }
+  .key { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-right: 6px;
+    border-radius: 5px; background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; font-size: 11px; }
+  .time { font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .8); }
+
+  /* result states */
+  #card.ok .fill { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 14px rgba(52, 211, 153, .7); }
+  #card.ok .icon { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 0 16px rgba(52, 211, 153, .7); }
+  #card.fail .fill { background: linear-gradient(90deg, #dc2626, #ef4444); box-shadow: 0 0 14px rgba(239, 68, 68, .7); }
+  #card.fail .icon { background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 0 16px rgba(239, 68, 68, .7); }
+  #card.ok .fill::after, #card.fail .fill::after { animation: none; opacity: 0; }
+  #card.paused { animation: alertPulse .7s ease-in-out infinite alternate; }
+  #card.paused .fill { filter: saturate(.4) brightness(.8); }
+  #card.paused .fill::after { animation: none; opacity: 0; }
+  #card.paused .step { color: #fde047; }
+  #card.paused .step b { color: #fde047; }
+  @keyframes alertPulse {
+    from { box-shadow: 0 12px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(250,204,21,.25) inset; }
+    to   { box-shadow: 0 12px 40px rgba(0,0,0,.45), 0 0 22px rgba(250,204,21,.45), 0 0 0 1px rgba(250,204,21,.7) inset; }
+  }
+</style>
+</head>
+<body>
+<div id="card">
+  <div class="top">
+    <div class="icon" id="icon"></div>
+    <div class="label" id="label"></div>
+    <div class="step" id="step"><span></span></div>
+  </div>
+  <div class="bars" id="bars"></div>
+  <div class="bottom">
+    <div id="cancel"><span class="key">X</span>ยกเลิก</div>
+    <div class="time" id="time"></div>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-4a2 2 0 0 0-4 0"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  car: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><circle cx="7.5" cy="14" r=".5"/><circle cx="16.5" cy="14" r=".5"/>',
+  heal: '<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><path d="M12 10v5M9.5 12.5h5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  cross: '<path d="M6 6l12 12M18 6 6 18"/>',
+};
+const svg = (name) => `<svg viewBox="0 0 24 24">${ICONS[name] || ICONS.clock}</svg>`;
+
+const card = document.getElementById('card');
+const $label = document.getElementById('label');
+const $step = document.getElementById('step');
+const $bars = document.getElementById('bars');
+const $time = document.getElementById('time');
+const $icon = document.getElementById('icon');
+const $cancel = document.getElementById('cancel');
+
+let run = null, hideTimer = null;
+
+function setStep(text) {
+  const old = $step.querySelector('span');
+  if (old && old.innerHTML === text) return;
+  const next = document.createElement('span');
+  next.className = 'in';
+  next.innerHTML = text;
+  if (old) {
+    old.classList.add('out');
+    setTimeout(() => old.remove(), 300);
+    next.style.position = 'absolute'; next.style.right = '0'; next.style.top = '0';
+  }
+  $step.appendChild(next);
+  requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('in')));
+  setTimeout(() => { next.style.position = ''; }, 320);
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function start(d) {
+  clearTimeout(hideTimer);
+  const steps = Array.isArray(d.steps) && d.steps.length ? d.steps : null;
+  const n = steps ? steps.length : 1;
+  card.className = 't-' + (d.theme || 'default');
+  $label.textContent = d.label || '';
+  $icon.innerHTML = svg(d.icon);
+  $cancel.style.visibility = d.canCancel === false ? 'hidden' : 'visible';
+  $step.innerHTML = '<span></span>';
+  $bars.innerHTML = '';
+  const fills = [];
+  for (let i = 0; i < n; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    const f = document.createElement('div');
+    f.className = 'fill';
+    seg.appendChild(f);
+    $bars.appendChild(seg);
+    fills.push(f);
+  }
+  run = { start: performance.now(), duration: Math.max(1, d.duration), n, steps, fills, cur: -1 };
+  void card.offsetWidth;
+  card.classList.add('show');
+  requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  if (!run || run.pausedAt) return;
+  const r = run;
+  const p = Math.min(1, (now - r.start) / r.duration);
+  const per = 1 / r.n;
+  const idx = Math.min(r.n - 1, Math.floor(p / per));
+  r.fills.forEach((f, i) => {
+    const local = Math.max(0, Math.min(1, (p - i * per) / per));
+    f.style.width = (local * 100).toFixed(2) + '%';
+    if (local >= 1 && !f.parentNode.classList.contains('done')) f.parentNode.classList.add('done');
+  });
+  if (idx !== r.cur) {
+    r.cur = idx;
+    if (r.steps) setStep(`ขั้น <b>${idx + 1}/${r.n}</b> · ${esc(r.steps[idx])}`);
+    else setStep(`<b>${Math.round(p * 100)}%</b>`);
+  } else if (!r.steps) {
+    $step.querySelector('span:last-child').innerHTML = `<b>${Math.round(p * 100)}%</b>`;
+  }
+  $time.textContent = (Math.max(0, r.duration - (now - r.start)) / 1000).toFixed(1) + 's';
+  if (p < 1) requestAnimationFrame(tick);
+}
+
+function stop(ok) {
+  if (!run) return;
+  const r = run;
+  run = null;
+  card.classList.remove('paused');
+  if (ok) {
+    r.fills.forEach((f) => { f.style.width = '100%'; });
+    card.classList.add('ok');
+    $icon.innerHTML = svg('check');
+    setStep('<b>สำเร็จ</b>');
+    $time.textContent = '';
+  } else {
+    card.classList.add('fail', 'shake');
+    $icon.innerHTML = svg('cross');
+    setStep('<b>ยกเลิก</b>');
+  }
+  hideTimer = setTimeout(() => {
+    card.classList.add('hide');
+    card.classList.remove('show');
+    hideTimer = setTimeout(() => { card.className = ''; }, 320);
+  }, ok ? 650 : 800);
+}
+
+function pause(text) {
+  if (!run) return;
+  if (!run.pausedAt) { run.pausedAt = performance.now(); card.classList.add('paused'); }
+  if (text) { run.cur = -1; setStep(`<b>${esc(text)}</b>`); }
+}
+
+function resume() {
+  if (!run || !run.pausedAt) return;
+  run.start += performance.now() - run.pausedAt;
+  run.pausedAt = null;
+  run.cur = -1; // redraw the step text
+  card.classList.remove('paused');
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.action === 'start') start(d);
+  else if (d.action === 'pause') pause(d.text);
+  else if (d.action === 'resume') resume();
+  else if (d.action === 'stop') stop(d.ok);
+});
+</script>
+</body>
+</html>

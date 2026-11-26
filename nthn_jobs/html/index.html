@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: "Prompt", "Leelawadee UI", sans-serif; color: #fff; }
+
+  /* status panel, middle left */
+  #panel { position: absolute; left: 1.4vw; top: 50%; width: 230px; padding: 12px 14px 12px 16px;
+    transform: translate(-30px, -50%); opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.2, 1.4, .4, 1);
+    clip-path: polygon(0 0, 92% 0, 100% 18%, 100% 100%, 8% 100%, 0 82%);
+    background: linear-gradient(160deg, rgba(46,12,64,.93), rgba(14,4,24,.95)); }
+  #panel.show { opacity: 1; transform: translate(0, -50%); }
+  #panel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, #22d8ff, #ff2bd6 60%, #ff2d6f); box-shadow: 0 0 10px #ff2bd6; }
+  .t { font: 600 15px Prompt; color: #ffc2f3; text-shadow: 0 0 6px rgba(255,43,214,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n { font: 700 30px/1.1 Rajdhani; font-style: italic; margin-top: 2px; }
+  .n small { font-size: 17px; color: rgba(255,255,255,.55); }
+  .bar { margin-top: 6px; height: 7px; display: flex; gap: 2px; }
+  .bar b { flex: 1; background: rgba(255,255,255,.08); transform: skewX(-25deg); }
+  .bar b.on { background: linear-gradient(90deg, #22d8ff, #ff2bd6); box-shadow: 0 0 4px #ff2bd6; }
+  #panel.near .bar b.on { background: #ffb020; box-shadow: 0 0 4px #ffb020; }
+  #panel.full .bar b.on { background: #ff3b3b; box-shadow: 0 0 4px #ff3b3b; }
+  .full-txt { display: none; font: 600 12px Prompt; color: #ff6b6b; margin-top: 4px; }
+  #panel.full .full-txt { display: block; }
+  .auto { display: none; margin-top: 6px; font: 500 12px Prompt; color: rgba(255,255,255,.75); line-height: 1.55; }
+  #panel.isauto .auto { display: block; }
+  .auto span { color: #7ff0ff; }
+  .auto .st { color: #ffb020; }
+  .key { margin-top: 8px; font: 500 12px Prompt; color: rgba(255,255,255,.65); }
+  .key b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 5px;
+    background: rgba(255,43,214,.25); color: #fff; font: 700 12px Rajdhani; box-shadow: 0 0 0 1px rgba(255,43,214,.6); }
+
+  /* safe zone badge, top centre */
+  #safe { position: absolute; left: 50%; top: 2.5vh; transform: translate(-50%, -20px); opacity: 0; transition: .3s;
+    font: 600 13px Prompt; padding: 4px 14px; border-radius: 20px; background: rgba(14,4,24,.85);
+    box-shadow: 0 0 0 1px rgba(60,255,154,.6), 0 0 14px rgba(60,255,154,.35); color: #b8ffd9; }
+  #safe.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="t" id="title"></div>
+  <div class="n" id="num"></div>
+  <div class="bar" id="bar"></div>
+  <div class="full-txt">เต็มแล้ว</div>
+  <div class="auto">
+    <div>⏳ บัตรเหลือ <span id="aleft"></span></div>
+    <div>➡ ถัดไป: <span id="anext"></span></div>
+    <div class="st" id="astat"></div>
+  </div>
+  <div class="key"><b>X</b>หยุดกลางคัน</div>
+</div>
+<div id="safe">🛡 เขตปลอดภัย</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const SEG = 12;
+$('bar').innerHTML = '<b></b>'.repeat(SEG);
+window.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.action === 'panel') {
+    const p = $('panel');
+    if (!d.show) { p.classList.remove('show'); return; }
+    $('title').textContent = d.title || '';
+    const lim = d.limit > 0 ? d.limit : 0;
+    $('num').innerHTML = lim ? `${d.count}<small> / ${lim}</small>` : `${d.count}`;
+    const ratio = lim ? Math.min(1, d.count / lim) : 0;
+    [...$('bar').children].forEach((b, i) => b.classList.toggle('on', i < Math.round(ratio * SEG)));
+    p.classList.toggle('near', ratio >= 0.8 && ratio < 1);
+    p.classList.toggle('full', lim > 0 && d.count >= lim && !d.auto);
+    p.classList.toggle('isauto', !!d.auto);
+    if (d.auto) {
+      $('aleft').textContent = d.auto.left || '';
+      $('anext').textContent = d.auto.next || '';
+      $('astat').textContent = d.auto.status || '';
+    }
+    p.classList.add('show');
+  } else if (d.action === 'safe') {
+    $('safe').textContent = '🛡 ' + (d.text || 'เขตปลอดภัย');
+    $('safe').classList.toggle('show', !!d.show);
+  }
+});
+</script>
+</body>
+</html>
